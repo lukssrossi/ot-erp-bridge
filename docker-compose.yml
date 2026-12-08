@@ -1,0 +1,26 @@
+services:
+  mock-erp:
+    build: .
+    container_name: ot-mock-erp
+    command: uvicorn src.mock_erp:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  ot-erp-bridge:
+    build: .
+    container_name: ot-erp-bridge
+    command: python -m src.bridge
+    environment:
+      ERP_BASE_URL: http://mock-erp:8000
+      POLL_INTERVAL_SECONDS: "3"
+      MAX_RETRIES: "5"
+      DB_PATH: /data/outbox_demo.db
+    volumes:
+      - bridge_data:/data
+    depends_on:
+      - mock-erp
+    restart: unless-stopped
+
+volumes:
+  bridge_data:
